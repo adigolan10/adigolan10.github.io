@@ -68,6 +68,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 .reveal.in { opacity: 1; transform: none; }
 
 .frame { overflow: hidden; background: var(--paper-2); }
+.frame--clear { background: none; }
 .frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 1.6s var(--ease); }
 .bleed { width: 100%; }
 
@@ -191,9 +192,19 @@ body.loaded .hero-name .clip-i { transform: translateY(0); transition: transform
 .bigfig:hover .frame img { transform: scale(1.02); }
 /* project hero image: contained + a bit smaller (not full-screen) */
 .hero-fig .frame { max-width: 66rem; margin-inline: auto; }
+.hero-fig .hero-flip { max-width: 66rem; margin-inline: auto; perspective: 2400px; cursor: pointer; }
+.hero-flip-inner { position: relative; width: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.65, 0, .35, 1); }
+.hero-flip:hover .hero-flip-inner { transform: rotateY(180deg); }
+.hero-flip-front, .hero-flip-back { backface-visibility: hidden; }
+.hero-flip-back { position: absolute; inset: 0; transform: rotateY(180deg); background: var(--paper-2); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.hero-flip-back img { max-width: 44%; max-height: 92%; width: auto; height: auto; box-shadow: 0 24px 48px -18px rgba(43, 40, 34, .5); }
+@media (max-width: 640px) { .hero-flip-back img { max-width: 60%; } }
 /* a "full" image shown small + centered (e.g. dense presentation boards) */
 .bigfig--narrow .frame { max-width: 30rem; margin-inline: auto; }
+.bigfig--medium .frame { max-width: 38rem; margin-inline: auto; }
 .figcap { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; padding-top: 1rem; text-align: center; }
+.frame--clear + .figcap { padding-top: 3.25rem; }
+.frame--clear + .shot-cap { margin-top: 1.9rem; }
 
 .gal { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
 .gal-2 .shot { width: calc((100% - 1rem) / 2); }
@@ -204,6 +215,57 @@ body.loaded .hero-name .clip-i { transform: translateY(0); transition: transform
 .gal-caps .shot-cap { display: block; margin-top: .7rem; font-family: var(--sans); font-size: .82rem; font-weight: 400; letter-spacing: .03em; line-height: 1.45; color: var(--ink-2); text-align: center; }
 .gal.contain .frame { background: #fff; }
 .gal.contain .frame img { object-fit: contain; }
+
+/* cinemagraphs — renders with a gentle, always-on looping motion */
+.cinemagraph { cursor: default; position: relative; }
+.cinemagraph .frame { position: relative; }
+.cinemagraph.shot:hover .cg-base { transform: none; }
+
+/* slow camera drift (market + party; the cinema shot stays locked off so the screen lines up) */
+.cinemagraph .cg-base { animation: cg-drift 18s ease-in-out infinite; }
+.cinemagraph[data-scene="cinema"] .cg-base { animation: none; }
+@keyframes cg-drift {
+  0%, 100% { transform: scale(1.01) translate(0, 0); }
+  50%      { transform: scale(1.045) translate(-.7%, -.4%); }
+}
+
+.cg-fx { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity .8s var(--ease); }
+.cinemagraph .cg-fx { opacity: 1; }
+
+/* market — a soft cloud shadow drifting across the open courtyard */
+.cg-fx--market { background: radial-gradient(ellipse at 50% 50%, rgba(40, 34, 26, .24), transparent 68%) no-repeat; background-size: 70% 140%; background-position: -240% 40%; mix-blend-mode: multiply; }
+.cinemagraph .cg-fx--market { animation: cg-cloud 16s linear infinite; }
+@keyframes cg-cloud { 0% { background-position: -240% 40%; } 100% { background-position: 340% 60%; } }
+
+/* cinema — the film plays: hard cuts between shots, a gentle push-in, projector flicker */
+.cg-screen { position: absolute; overflow: hidden; }
+.cinemagraph .cg-screen img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: none; }
+.cinemagraph .cg-screen { animation: cg-projector 1.6s steps(1, end) infinite; }
+.cinemagraph .cg-screen img { animation: cg-shot 10s linear infinite, cg-push 2s linear infinite; }
+.cinemagraph .cg-screen img:nth-child(2) { animation-delay: -8s, 0s; }
+.cinemagraph .cg-screen img:nth-child(3) { animation-delay: -6s, 0s; }
+.cinemagraph .cg-screen img:nth-child(4) { animation-delay: -4s, 0s; }
+.cinemagraph .cg-screen img:nth-child(5) { animation-delay: -2s, 0s; }
+@keyframes cg-shot { 0%, 19.9% { opacity: 1; } 20%, 100% { opacity: 0; } }
+@keyframes cg-push { 0% { transform: scale(1); } 100% { transform: scale(1.05); } }
+@keyframes cg-projector { 0%, 100% { filter: brightness(1); } 30% { filter: brightness(1.07); } 55% { filter: brightness(.95); } 80% { filter: brightness(1.04); } }
+.cg-fx--cinema { left: 24%; top: 58%; width: 34%; height: 30%; background: radial-gradient(ellipse at 50% 0%, rgba(210, 220, 255, .22), transparent 70%); mix-blend-mode: screen; }
+.cinemagraph .cg-fx--cinema { animation: cg-spill 1.6s steps(1, end) infinite; }
+@keyframes cg-spill { 0%, 100% { opacity: .8; } 30% { opacity: 1; } 55% { opacity: .6; } }
+
+/* party — stage lights trading magenta and blue on the beat */
+.cg-fx--party { left: 22%; top: 12%; width: 56%; height: 70%; }
+.cg-fx--party::before, .cg-fx--party::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen; opacity: .25; }
+.cg-fx--party::before { background: radial-gradient(ellipse 45% 55% at 32% 40%, rgba(220, 70, 170, .55), transparent 70%); }
+.cg-fx--party::after { background: radial-gradient(ellipse 45% 55% at 68% 40%, rgba(70, 110, 255, .5), transparent 70%); }
+.cinemagraph .cg-fx--party::before { animation: cg-beat .96s ease-out infinite; }
+.cinemagraph .cg-fx--party::after { animation: cg-beat .96s ease-out infinite; animation-delay: -.48s; }
+@keyframes cg-beat { 0% { opacity: .85; } 45%, 100% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) {
+  .cinemagraph .cg-base, .cinemagraph .cg-fx, .cinemagraph .cg-fx::before, .cinemagraph .cg-fx::after, .cinemagraph .cg-screen { animation: none; }
+  .cinemagraph .cg-screen img { animation: cg-shot 10s linear infinite; }
+}
+.gal.contain .frame--clear { background: none; }
 @media (max-width: 860px) { .gal-3 .shot, .gal-4 .shot { width: calc((100% - 1rem) / 2); } }
 @media (max-width: 520px) { .gal-2 .shot, .gal-3 .shot, .gal-4 .shot { width: 100%; } }
 
@@ -234,18 +296,94 @@ body.loaded .hero-name .clip-i { transform: translateY(0); transition: transform
 .flip-btn:disabled { opacity: .28; cursor: default; }
 .flip-counter { font-family: var(--sans); font-size: var(--fs-label); font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2); min-width: 10ch; text-align: center; font-variant-numeric: tabular-nums; }
 
+/* sketchbook — swipeable notebook spreads (image + handwritten note) */
+.sketchbook { max-width: 56rem; margin-inline: auto; }
+.sb-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -ms-overflow-style: none; border-radius: 2px; }
+.sb-track::-webkit-scrollbar { display: none; }
+
+/* photo carousel — swipe sideways, one photo at a time */
+.photo-carousel { max-width: 56rem; margin-inline: auto; }
+.pc-slide { flex: 0 0 100%; scroll-snap-align: start; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem; padding: 0 clamp(1.25rem, 4vw, 3rem) 1.6rem; }
+.pc-slide img { width: auto; height: auto; max-width: 100%; max-height: clamp(320px, 70vh, 660px); box-shadow: 0 24px 48px -24px rgba(43, 40, 34, .45); cursor: zoom-in; }
+.pc-slide figcaption { text-align: center; }
+.pc-note { display: block; max-width: 34rem; margin: .55rem auto 0; font-family: var(--serif); font-style: italic; font-weight: 300; font-size: 1.12rem; line-height: 1.45; color: var(--ink-2); }
+.sb-page { flex: 0 0 100%; scroll-snap-align: start; display: grid; grid-template-columns: 1.05fr 1fr; gap: clamp(1.6rem, 4vw, 3.5rem); align-items: center; background: var(--paper-2); padding: clamp(1.6rem, 3.4vw, 3.2rem); min-height: clamp(360px, 52vh, 520px); }
+.sb-media { position: relative; background: #fff; padding: .55rem .55rem 1.1rem; box-shadow: 0 24px 48px -20px rgba(43, 40, 34, .38); transform: rotate(-1.6deg); }
+.sb-page:nth-child(even) .sb-media { transform: rotate(1.3deg); }
+.sb-media img { width: 100%; height: auto; display: block; cursor: zoom-in; }
+.sb-copy { max-width: 42ch; }
+.sb-tag { display: inline-block; font-family: "Caveat", cursive; font-weight: 600; font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem); color: var(--ink); line-height: 1; margin-bottom: .7rem; transform: rotate(-2deg); }
+.sb-copy p { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: var(--fs-lead); color: var(--ink-2); line-height: 1.5; }
+.sb-copy p + p { margin-top: .9rem; }
+.sb-copy em { font-style: italic; color: var(--ink); }
+
+/* postcard variant — thin mount, postmark corner, no photo-print padding */
+.sb-postcard { background: #fff; padding: 0; border: 8px solid #fff; box-shadow: 0 0 0 1px var(--line), 0 24px 48px -20px rgba(43, 40, 34, .38); }
+
+/* souvenir — flip a monument photo card to reveal its souvenir on the back */
+.sb-page--wide { grid-template-columns: 1.3fr 1fr; }
+.sb-souvenir-display { width: 100%; }
+.shutter-gallery { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 1.1rem 1.6rem; }
+.shutter-card { position: relative; width: clamp(96px, 12vw, 140px); aspect-ratio: 3 / 4; perspective: 1000px; cursor: pointer; }
+.shutter-card--wide { width: clamp(137px, 17.1vw, 200px); aspect-ratio: 1400 / 981; }
+.shutter-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.65, 0, .35, 1); border-radius: 2px; box-shadow: 0 16px 30px -16px rgba(43, 40, 34, .5); }
+.shutter-card:hover .shutter-inner { transform: rotateY(180deg); }
+.shutter-front, .shutter-back { position: absolute; inset: 0; backface-visibility: hidden; overflow: hidden; border-radius: 2px; }
+.shutter-back { transform: rotateY(180deg); background: var(--paper-2); display: flex; align-items: center; justify-content: center; }
+.shutter-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
+.shutter-souvenir { width: 62%; height: auto; filter: drop-shadow(0 10px 16px rgba(43, 40, 34, .4)); }
+.sb-collection { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 1.4rem; margin-top: clamp(1.6rem, 4vh, 2.6rem); padding-top: clamp(1.6rem, 4vh, 2.6rem); border-top: 1px solid var(--line); }
+.sb-collection img { height: clamp(58px, 7vw, 92px); width: auto; filter: drop-shadow(0 12px 18px rgba(43, 40, 34, .4)); }
+@media (max-width: 760px) {
+  .sb-page--wide { grid-template-columns: 1fr; }
+  .shutter-gallery { justify-content: center; }
+}
+
+/* monument map — flat (no photo-mount), pinned markers on the landmark locations */
+.sb-mapped, .sb-page:nth-child(even) .sb-mapped { padding: 0; background: none; box-shadow: 0 18px 40px -22px rgba(43, 40, 34, .4); transform: none; }
+.map-pin { position: absolute; width: 11px; height: 11px; border-radius: 50%; background: #c84a5e; border: 2px solid #fff; box-shadow: 0 2px 7px rgba(43, 40, 34, .5); transform: translate(-50%, -50%); transform-origin: center; }
+
+/* hover-to-reveal hotspot — enlarges the building icon, map recedes, blurred info card appears */
+.map-img { transition: filter .55s var(--ease), transform .55s var(--ease); }
+.map-hotspot { position: absolute; width: 30px; height: 30px; transform: translate(-50%, -50%); display: grid; place-items: center; z-index: 3; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.map-dot { width: 11px; height: 11px; border-radius: 50%; background: #c84a5e; border: 2px solid #fff; box-shadow: 0 2px 7px rgba(43, 40, 34, .5); transition: opacity .35s var(--ease), transform .35s var(--ease); }
+.map-hotspot:hover .map-dot { opacity: 0; transform: scale(.3); }
+.map-hotspot .map-icon { position: absolute; left: 50%; top: 50%; width: auto; height: auto; max-width: clamp(110px, 17vw, 180px); max-height: clamp(130px, 30vw, 280px); transform: translate(-50%, -50%) scale(.35); opacity: 0; filter: drop-shadow(0 14px 26px rgba(43, 40, 34, .55)); transition: opacity .4s var(--ease), transform .45s var(--ease); pointer-events: none; }
+.map-hotspot:hover .map-icon { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.sb-mapped:has(.map-hotspot:hover) .map-img { filter: blur(3px) brightness(.72) saturate(.85); transform: scale(1.015); }
+.map-info { position: absolute; left: 50%; top: 50%; width: min(78%, 360px); transform: translate(-50%, -48%) translateY(8px); opacity: 0; visibility: hidden; pointer-events: none; text-align: center; padding: clamp(1.1rem, 2.4vw, 1.6rem) clamp(1.2rem, 2.8vw, 1.9rem); background: color-mix(in srgb, var(--paper) 88%, transparent); backdrop-filter: blur(16px) saturate(1.1); -webkit-backdrop-filter: blur(16px) saturate(1.1); box-shadow: 0 24px 48px -18px rgba(43, 40, 34, .55), 0 0 0 1px var(--line); transition: opacity .4s var(--ease), transform .45s var(--ease), visibility 0s .45s; z-index: 4; }
+.map-info-name { display: block; font-family: var(--serif); font-weight: 500; font-size: clamp(1.1rem, .95rem + .5vw, 1.4rem); color: var(--ink); letter-spacing: .01em; }
+.map-info-name em { font-style: italic; color: var(--ink-2); font-weight: 400; margin-left: .4em; }
+.map-info-sub { display: block; font-family: var(--sans); font-size: var(--fs-label); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-2); margin: .4rem 0 .8rem; }
+.map-info p { font-family: var(--serif); font-style: italic; font-weight: 300; font-size: .96rem; line-height: 1.55; color: var(--ink-2); margin: 0; }
+.sb-mapped:has([data-building="eden"]:hover) [data-info="eden"],
+.sb-mapped:has([data-building="shalom"]:hover) [data-info="shalom"],
+.sb-mapped:has([data-building="synagogue"]:hover) [data-info="synagogue"],
+.sb-mapped:has([data-building="moshav"]:hover) [data-info="moshav"],
+.sb-mapped:has([data-building="twinhouse"]:hover) [data-info="twinhouse"] { opacity: 1; visibility: visible; transform: translate(-50%, -50%); transition: opacity .4s var(--ease) .08s, transform .45s var(--ease) .08s; }
+@media (max-width: 760px) {
+  .map-hotspot .map-icon { max-width: clamp(90px, 30vw, 140px); max-height: clamp(110px, 46vw, 220px); }
+  .map-info { width: min(88%, 320px); }
+}
+@media (max-width: 760px) {
+  .sb-page { grid-template-columns: 1fr; padding: 1.3rem; min-height: auto; }
+  .sb-media { justify-self: center; max-width: 22rem; }
+}
+
 .figtext { color: var(--ink-2); max-width: 64ch; margin: 2rem auto 0; }
 .figtext h4 { font-family: var(--serif); font-weight: 500; font-size: clamp(1.3rem, 1rem + .9vw, 1.8rem); color: var(--ink); margin: 2rem 0 .5rem; letter-spacing: .02em; }
 .figtext h4:first-child { margin-top: 0; }
 .figtext em { font-style: italic; color: var(--ink); }
 
-.videowrap { position: relative; background: #161510; overflow: hidden; max-width: 30rem; margin-inline: auto; aspect-ratio: 1700 / 2412; }
+.videowrap { position: relative; background: #161510; overflow: hidden; max-width: 66rem; margin-inline: auto; aspect-ratio: 16 / 9; }
 .videowrap video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .videowrap .vposter { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: opacity .6s; }
 .videowrap .playbtn { position: absolute; inset: 0; display: grid; place-items: center; z-index: 3; transition: opacity .4s; cursor: pointer; }
 .videowrap .playbtn .circle { width: clamp(64px, 8vw, 96px); height: clamp(64px, 8vw, 96px); border-radius: 50%; border: 1px solid rgba(255,255,255,.9); background: rgba(0,0,0,.2); backdrop-filter: blur(2px); display: grid; place-items: center; transition: transform .5s var(--ease), background .4s; }
 .videowrap .playbtn .circle svg { width: 34%; height: 34%; fill: #fff; margin-left: 8%; }
 .videowrap:hover .playbtn .circle { transform: scale(1.08); background: rgba(255,255,255,.18); }
+.videowrap .playbtn-img { width: clamp(60px, 7vw, 88px); height: auto; filter: drop-shadow(0 10px 20px rgba(60, 10, 30, .45)); transition: transform .5s var(--ease); }
+.videowrap:hover .playbtn-img { transform: scale(1.08); }
 .videowrap.playing .playbtn, .videowrap.playing .vposter { opacity: 0; pointer-events: none; }
 
 .dl { display: inline-flex; align-items: center; gap: .6rem; font-family: var(--sans); font-size: var(--fs-label); font-weight: 500; letter-spacing: .1em; text-transform: uppercase; border: 1px solid var(--line); padding: .85rem 1.4rem; border-radius: 100px; transition: background .35s, color .35s, border-color .35s; }
@@ -284,6 +422,7 @@ body.leaving { opacity: 0; transition: opacity .34s var(--ease); }
 
 /* subtle image edge so covers don't blur into the cream */
 .frame img { outline: 1px solid rgba(43, 40, 34, .06); outline-offset: -1px; }
+.frame--clear img { outline: none; }
 
 /* tactile buttons + accessible focus */
 .dl { transition: background .35s var(--ease), color .35s var(--ease), border-color .35s var(--ease), transform .15s ease; }

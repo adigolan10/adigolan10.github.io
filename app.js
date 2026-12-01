@@ -161,6 +161,46 @@
     paint();
   });
 
+  /* sketchbook — swipeable notebook spreads */
+  document.querySelectorAll('[data-sketchbook]').forEach(el => {
+    const track = el.querySelector('.sb-track');
+    const pages = [...track.children];
+    const N = pages.length;
+    const prevBtn = el.querySelector('.sb-prev');
+    const nextBtn = el.querySelector('.sb-next');
+    const counter = el.querySelector('.sb-counter');
+    const pad = n => String(n).padStart(2, '0');
+    let idx = 0;
+
+    function update() {
+      counter.textContent = pad(idx + 1) + '  /  ' + N;
+      prevBtn.disabled = idx <= 0;
+      nextBtn.disabled = idx >= N - 1;
+    }
+    function goTo(n, smooth = true) {
+      idx = Math.max(0, Math.min(n, N - 1));
+      track.scrollTo({ left: idx * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
+      update();
+    }
+    prevBtn.addEventListener('click', () => goTo(idx - 1));
+    nextBtn.addEventListener('click', () => goTo(idx + 1));
+    let raf;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        idx = Math.max(0, Math.min(Math.round(track.scrollLeft / track.clientWidth), N - 1));
+        update();
+      });
+    }, { passive: true });
+    window.addEventListener('resize', () => goTo(idx, false));
+    update();
+  });
+
+  /* monument map hotspots — pure hover reveal; keep clicks from opening the lightbox */
+  document.querySelectorAll('.map-hotspot').forEach(h => {
+    h.addEventListener('click', (e) => e.stopPropagation());
+  });
+
   /* lightbox */
   const items = [...document.querySelectorAll('[data-lb]')];
   if (items.length) {
