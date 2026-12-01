@@ -172,11 +172,16 @@
     const pad = n => String(n).padStart(2, '0');
     let idx = 0;
 
+    // each page keeps its own height, so the frame hugs the page being shown
+    const fit = () => { track.style.height = pages[idx].offsetHeight + 'px'; };
     function update() {
       counter.textContent = pad(idx + 1) + '  /  ' + N;
       prevBtn.disabled = idx <= 0;
       nextBtn.disabled = idx >= N - 1;
+      fit();
     }
+    track.querySelectorAll('img').forEach(img => { if (!img.complete) img.addEventListener('load', fit); });
+    window.addEventListener('load', fit);
     function goTo(n, smooth = true) {
       idx = Math.max(0, Math.min(n, N - 1));
       track.scrollTo({ left: idx * track.clientWidth, behavior: smooth ? 'smooth' : 'auto' });
